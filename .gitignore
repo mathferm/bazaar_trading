@@ -1,0 +1,19 @@
+# whitelist: only the code is versioned (data, models, results and secrets stay local)
+/*
+!/.gitignore
+!/README.md
+!/requirements.txt
+!/train.py
+!/train_portfolio.py
+!/compare.py
+!/diagnose.py
+!/explain.py
+!/visualize.py
+!/bazaar_rl/
+!/data/
+/data/*
+!/data/getdata.py
+!/data/compute_demand.py
+__pycache__/
+*.pyc
+.env
