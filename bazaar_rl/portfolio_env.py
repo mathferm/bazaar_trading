@@ -88,10 +88,11 @@ class PortfolioEnv(gym.Env):
 
     def __init__(self, data, split="train", capital=100e6, horizon=30 * 288, fill_share=0.5, seed=None,
                  merge_sell=True, per_item=False,
-                 shared_inputs=False):
+                 shared_inputs=False, quantities=QUANTITIES):
         self.data, self.split, self.capital, self.horizon = data, split, float(capital), horizon
         self.fill_share = fill_share
         self.per_item = per_item
+        self.quantities = tuple(quantities)         # shares of the cash a buy can use
         self.shared_inputs = shared_inputs          # write the inputs common to all items once: 16 x n + 4
         self.merge_sell = merge_sell        # "sell at top" also puts the units bought since into the resting order
         self.n = len(data.names)
@@ -100,9 +101,9 @@ class PortfolioEnv(gym.Env):
         size = self.n * (INPUTS_PER_ITEM - len(SHARED_COLUMNS)) + len(SHARED_COLUMNS) if shared_inputs             else self.n * INPUTS_PER_ITEM
         self.observation_space = spaces.Box(-np.inf, np.inf, (size,), np.float32)
         if per_item:
-            self.action_space = spaces.MultiDiscrete([1 + len(ORDERS)] * self.n + [len(QUANTITIES)] * self.n)
+            self.action_space = spaces.MultiDiscrete([1 + len(ORDERS)] * self.n + [len(self.quantities)] * self.n)
         else:
-            self.action_space = spaces.MultiDiscrete([1 + len(ORDERS) * self.n, len(QUANTITIES)])
+            self.action_space = spaces.MultiDiscrete([1 + len(ORDERS) * self.n, len(self.quantities)])
 
     # ------------------------------------------------------------------ state
     def reset(self, seed=None, options=None):
@@ -187,7 +188,7 @@ class PortfolioEnv(gym.Env):
 
     def _do(self, i, order, q):
         if order == BUY_TOP:
-            self._buy_top(i, QUANTITIES[q])
+            self._buy_top(i, self.quantities[q])
         elif order == SELL_TOP:
             self._sell_top(i)
         elif order == CANCEL_BUY:

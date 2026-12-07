@@ -5,6 +5,7 @@
     python3 train_portfolio.py --per-item               # one decision per item at every step (other folders)
     python3 train_portfolio.py --per-item --ent-coef 0.003 --lr-decay --tag _v2   # other settings, other folders
     python3 train_portfolio.py --per-item --shared-inputs --tag _s   # 164 inputs: common inputs written once
+    python3 train_portfolio.py --per-item --capital 1e9 --tag _1b   # 1 billion coins
     python3 train_portfolio.py --per-item --resume-from models_portfolio_per_item --tag _v3   # continue an old model
     python3 train_portfolio.py --eval-only              # only the comparison, with the saved model
     python3 train_portfolio.py --eval-only --vs-single  # also compare to the 10 single-item agents
@@ -53,7 +54,7 @@ def run_portfolio(model, vecnorm, data, split, episodes, n_par=10, per_item=Fals
                 for _, order, q in decisions(a, len(data.names), per_item):
                     counts[k, order + 1] += 1                                   # same order as GROUPS
                     if order == 0:
-                        quantity[k].append(QUANTITIES[q])
+                        quantity[k].append(envs[k].quantities[q])
                 o, r, _, done, info = envs[k].step(a)
                 obs[k] = o
                 if done:
@@ -161,15 +162,15 @@ def evaluate(data, items, a):
                         per_item=a.per_item)
     assert list(ppo.start) == starts
     ordered = sorted(episodes, key=lambda e: e["start"])
-    results = {"equal split baseline": baseline_equal_split(items, a.split, ordered, 100e6),
+    results = {"equal split baseline": baseline_equal_split(items, a.split, ordered, a.capital),
                "portfolio PPO": (ppo.return_pct.to_numpy(), ppo.n_trades.to_numpy())}
     if a.vs_single:
-        results["10 single-item PPO"] = single_agents(items, a.split, ordered, 100e6)
+        results["10 single-item PPO"] = single_agents(items, a.split, ordered, a.capital)
     table = pd.DataFrame({n: {"mean %/month": r.mean(), "median %/month": np.median(r), "worst": r.min(),
                               "% months > 0": (r > 0).mean() * 100, "trades/month": t.mean()}
                           for n, (r, t) in results.items()}).T.round(1)
     table.index.name = "strategy"
-    print(f"\n=== {a.split} set, {len(starts)} months, capital 100M shared by {len(items)} items ===\n{table.to_string()}")
+    print(f"\n=== {a.split} set, {len(starts)} months, capital {a.capital / 1e6:,.0f}M shared by {len(items)} items ===\n{table.to_string()}")
     print("\nwhat the portfolio agent does (% of the 5-minute decisions)")
     print(ppo[GROUPS].mean().round(1).to_string(), f"\nmean share of the cash in a buy order: {ppo['mean buy quantity'].mean():.2f}")
     RESULTS.mkdir(exist_ok=True)
@@ -197,11 +198,18 @@ if __name__ == "__main__":
     ap.add_argument("--shared-inputs", action="store_true",
                     help="write the hour, the cash and the election timer once (164 inputs instead of 200); "
                          "use the same flag to evaluate or resume such a model")
+    ap.add_argument("--capital", type=float, default=100e6,
+                    help="shared capital in coins, e.g. 1e9; use the same value to evaluate the model")
+    ap.add_argument("--small-buys", action="store_true",
+                    help="add buy sizes of 1, 2 and 5%% of the cash; use the same flag to evaluate or resume such a model")
     ap.add_argument("--tag", default="", help="added to the model and result folder names, e.g. _v2")
     ap.add_argument("--per-item", action="store_true",
                     help="one decision per item at every step (models_portfolio_per_item/, results_portfolio_per_item/)")
     a = ap.parse_args()
     ENV_KW["shared_inputs"] = a.shared_inputs
+    ENV_KW["capital"] = a.capital
+    if a.small_buys:
+        ENV_KW["quantities"] = (0.01, 0.02, 0.05) + QUANTITIES
     if a.per_item:
         MODELS, RESULTS = ROOT / "models_portfolio_per_item", ROOT / "results_portfolio_per_item"
     MODELS, RESULTS = MODELS.with_name(MODELS.name + a.tag), RESULTS.with_name(RESULTS.name + a.tag)
