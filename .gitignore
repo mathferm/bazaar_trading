@@ -12,6 +12,7 @@
 !/bazaar_rl/
 !/data/
 /data/*
+!/data/csv/
 !/data/getdata.py
 !/data/compute_demand.py
 __pycache__/

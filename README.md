@@ -42,3 +42,6 @@ python3 train_portfolio.py --per-item
 - `bazaar_rl/`: data loading, election calendar, simulator, benchmark strategies, evaluation.
 - `train.py`, `compare.py`, `diagnose.py`, `explain.py`, `visualize.py`: training, comparison, analysis, plots.
 - `train_portfolio.py`, `bazaar_rl/portfolio_env.py`: the multi-item agent.
+
+## AI usage
+This project was created between 2023 and 2026 (and is still evolving when I'm learning new things). Between 2023 - 2024 it was written by hand, then slowly switched to chatbot generated part (30-50 ligne of code at a time) and then more recently using claude code.
