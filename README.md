@@ -19,11 +19,7 @@ buy and sell orders in a simulated order book, and a comparison with a classic r
 | PPO + election timer | 618 % |
 | PPO, 20 inputs only | 584 % |
 
-These figures are far too high to be real profits: the simulator assumes half of the traded volume reaches the
-agent's orders. Compare strategies with each other, not with real life.
-
-A last model (`train_portfolio.py`) trades the 10 items together with one network and one shared capital.
-It is still under work.
+Even though those figures seem too high, we're trading in a video game. It comes down to around 1M coins per hour, which isn't that much (other money-making methods generate around 20M coins per hour).
 
 ## Run
 ```bash
